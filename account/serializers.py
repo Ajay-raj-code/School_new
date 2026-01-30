@@ -80,8 +80,8 @@ class UserSerializer(ModelSerializer):
 
     class Meta:
         model = User
-        fields = ('id', 'username', 'email', 'first_name', 'last_name', 'password', 'category')
-        read_only_fields = ('id','created_at', 'updated_at', 'is_deleted', 'created_by')
+        fields = ('id', 'username', 'email', 'first_name', 'last_name', 'password', 'category', 'school')
+        read_only_fields = ('id','created_at', 'updated_at', 'is_deleted', 'created_by','school')
 
     def create(self, validated_data):
         
@@ -118,15 +118,21 @@ class ProfileSerializer(ModelSerializer):
     user = UserSerializer()
     class Meta:
         model = Profile
-        fields = '__all__'
-        read_only_fields = ('id', 'created_at', 'updated_at', 'is_deleted', 'created_by')
+        exclude = ['is_deleted']
+        read_only_fields = ('id', 'created_at', 'updated_at',  'created_by')
 
     def create(self, validated_data):
+        request = self.context.get('request')
+
         print("validated_data",validated_data)
         user_data = validated_data.pop('user')
         user_serializer = UserSerializer(data=user_data, context=self.context)
         user_serializer.is_valid(raise_exception=True)
-        user = user_serializer.save()
-        profile = Profile.objects.create(user=user, **validated_data)
+        user = user_serializer.save(
+        )
+
+        profile = Profile.objects.create(user=user,created_by=request.user,  **validated_data)
         return profile
+    
+    
     
