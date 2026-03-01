@@ -1,6 +1,8 @@
+from email import message
 import json
 from channels.generic.websocket import AsyncWebsocketConsumer
-
+from channels.db import database_sync_to_async
+from .models import ChatRoom, Message, ChatRoomMember
 
 class ChatConsumer(AsyncWebsocketConsumer):
     async def connect(self):
@@ -11,6 +13,11 @@ class ChatConsumer(AsyncWebsocketConsumer):
         if not self.user.is_authenticated:
             await self.close()
             return
+        
+        room_exists = await self.room_exists(self.room_name)
+        if not room_exists:
+            await self.close()
+            return
         # Join room group
         await self.channel_layer.group_add(
             self.room_group_name,
@@ -18,6 +25,13 @@ class ChatConsumer(AsyncWebsocketConsumer):
         )
 
         await self.accept()
+        old_messages = await self.get_old_messages(self.room_name)
+
+        # Send messages to this user only
+        await self.send(text_data=json.dumps({
+            "type": "chat_history",
+            "messages": old_messages
+        }))
 
     async def disconnect(self, close_code):
         # Leave room group
@@ -43,8 +57,37 @@ class ChatConsumer(AsyncWebsocketConsumer):
     # Receive message from room group
     async def chat_message(self, event):
         message = event['message']
-
+        
+        # Save message to database
+        await self.save_message(self.room_name, message)
         # Send message to WebSocket
         await self.send(text_data=json.dumps({
             'message': message
         }))
+
+    @database_sync_to_async
+    def room_exists(self, room_name):
+        print(f"Checking if room {room_name} exists")
+        print(f"self user is {self.user.id}")
+        return ChatRoom.objects.filter(id=room_name).exists()
+    
+    @database_sync_to_async
+    def save_message(self, room_name, message):
+        print(f"Saving message to database: {message}")
+        chat_room = ChatRoom.objects.get(id=room_name)
+        sender = self.scope["user"]
+        return Message.objects.create(chat_room=chat_room, sender=sender, content_type="text", content=message)
+    
+    @database_sync_to_async
+    def get_old_messages(self, room_name):
+        chat_room = ChatRoom.objects.get(id=room_name)
+        messages =Message.objects.filter(chat_room=chat_room).order_by('timestamp')
+        
+        return [
+            {
+                'sender': message.sender.username,
+                'content': message.content,
+                'timestamp': message.timestamp.isoformat()
+            }
+            for message in messages
+        ]

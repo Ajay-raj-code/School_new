@@ -13,15 +13,16 @@ from django.core.asgi import get_asgi_application
 from channels.routing import ProtocolTypeRouter, URLRouter
 from channels.auth import AuthMiddlewareStack
 from chat.routing import websocket_urlpatterns
+from .auth_middleware import JWTHeaderAuthMiddleware
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "school_erp.settings")
 
 application = ProtocolTypeRouter(
     {
         "http": get_asgi_application(),
-        "websocket": AuthMiddlewareStack(
+        "websocket": JWTHeaderAuthMiddleware(
             URLRouter(
                 websocket_urlpatterns
             )
-        ),
+        )
     }
 )
