@@ -28,10 +28,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         old_messages = await self.get_old_messages(self.room_name)
 
         # Send messages to this user only
-        await self.send(text_data=json.dumps({
-            "type": "chat_history",
-            "messages": old_messages
-        }))
+        await self.send(text_data=json.dumps(old_messages))
 
     async def disconnect(self, close_code):
         # Leave room group
@@ -43,26 +40,27 @@ class ChatConsumer(AsyncWebsocketConsumer):
     # Receive message from WebSocket
     async def receive(self, text_data):
         text_data_json = json.loads(text_data)
-        message = text_data_json['message']
+        message = text_data_json['content']
 
         # Send message to room group
         await self.channel_layer.group_send(
             self.room_group_name,
             {
+
                 'type': 'chat_message',
-                'message': message
+                'content': message
             }
         )
 
     # Receive message from room group
     async def chat_message(self, event):
-        message = event['message']
+        message = event['content']
         
         # Save message to database
         await self.save_message(self.room_name, message)
         # Send message to WebSocket
         await self.send(text_data=json.dumps({
-            'message': message
+            'content': message
         }))
 
     @database_sync_to_async
@@ -76,7 +74,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
         print(f"Saving message to database: {message}")
         chat_room = ChatRoom.objects.get(id=room_name)
         sender = self.scope["user"]
-        return Message.objects.create(chat_room=chat_room, sender=sender, content_type="text", content=message)
+        msg = Message.objects.create(chat_room=chat_room, sender=sender, content_type="text", content=message)
+        ChatRoom.objects.filter(id=room_name).update(last_message=msg)
+        return msg
     
     @database_sync_to_async
     def get_old_messages(self, room_name):

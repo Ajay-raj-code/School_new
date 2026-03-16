@@ -80,8 +80,8 @@ class UserSerializer(ModelSerializer):
 
     class Meta:
         model = User
-        fields = ('id', 'username', 'email', 'first_name', 'last_name', 'password', 'category', 'school')
-        read_only_fields = ('id','created_at', 'updated_at', 'is_deleted', 'created_by','school')
+        fields = ('id', 'username', 'email', 'first_name', 'last_name', 'password', 'category', 'school', 'profile_picture')
+        read_only_fields = ('id','created_at', 'updated_at', 'is_deleted', 'created_by','school', 'profile_picture')
 
     def create(self, validated_data):
         
@@ -133,6 +133,4 @@ class ProfileSerializer(ModelSerializer):
 
         profile = Profile.objects.create(user=user,created_by=request.user,  **validated_data)
         return profile
-    
-    
     

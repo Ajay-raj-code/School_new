@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import UserProfileView, LoginView, CheckUsernameAPIView, StudentProfileView, GetMyPermissionAPIView
+from .views import UserProfileView, LoginView, CheckUsernameAPIView, StudentProfileView, GetMyPermissionAPIView, SearchUserAPIView, UploadProfilePictureAPIView, MyProfileView
 from rest_framework_simplejwt.views import (
     TokenRefreshView,
 )
@@ -17,5 +17,8 @@ urlpatterns = [
     #User profile endpoint
     path('user-profile/', UserProfileView.as_view(), name='user_profile'),
     path('check-my-permission/', GetMyPermissionAPIView.as_view(), name='check_my_permission'),
+    path('search-user/', SearchUserAPIView.as_view(), name='search_user'),
+    path('upload-profile-picture/', UploadProfilePictureAPIView.as_view(), name='upload_profile_picture'),
+    path('my-profile/', MyProfileView.as_view(), name='my_profile'),
 
 ]   

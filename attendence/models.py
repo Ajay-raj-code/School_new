@@ -1,7 +1,7 @@
 from django.db import models
-
+from core.models import BasePrimaryKeyModel, BaseTimestampedMixin, BaseSoftDeleteMixin
 # Create your models here.
-class Attendance(models.Model):
+class Attendance(BasePrimaryKeyModel):
     student = models.ForeignKey('account.StudentProfile', on_delete=models.CASCADE)
     date = models.DateField()
     checked_in = models.DateTimeField(null=True, blank=True)

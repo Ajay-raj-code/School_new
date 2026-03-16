@@ -1,7 +1,9 @@
+from urllib import request
+
 from rest_framework.generics import GenericAPIView
 # Create your views here.
 from rest_framework_simplejwt.views import TokenObtainPairView
-from .serializers import LoginSerializer, ProfileSerializer,StudentProfileSerializer
+from .serializers import LoginSerializer, ProfileSerializer,StudentProfileSerializer,UserSerializer
 from django.contrib.auth import get_user_model
 from rest_framework.views import APIView
 from rest_framework import status
@@ -13,6 +15,9 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework import serializers 
 from django.db.models.functions import Concat
 from django.db.models import Value
+from rest_framework.permissions import IsAuthenticated
+from django.db.models import Value
+from django.db.models.functions import Concat, Coalesce
 
 User = get_user_model()
 
@@ -116,3 +121,82 @@ class StudentProfileView(BaseProfileCreateView):
     serializer_class = StudentProfileSerializer
     queryset = StudentProfile.objects.all()
     profile_name = "Student Profile"
+
+
+
+class SearchUserAPIView(APIView):
+    throttle_classes = [AnonRateThrottle]
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        searchQuery = request.query_params.get('searchQuery',) 
+        if not searchQuery:
+            return error_response("name parameter is required", status.HTTP_400_BAD_REQUEST)
+        
+        searchQueryName =  searchQuery.isdigit() if "" else searchQuery.strip().lower()
+        print(searchQueryName)
+        # searchQueryNumber = searchQuery.isdigit() if searchQuery.strip().lower() else "" it is developed later, if we want to search by number also
+        user= request.user
+        if(user.category.name.lower() != "parent"):
+            users = User.objects.annotate(full_name=Concat('first_name', Value(' '), 'last_name')).filter(full_name__icontains=searchQueryName,school=user.school).exclude(id=user.id)
+            print(users)
+            usersSerializer = UserSerializer(users, many=True)
+            return success_response(data=usersSerializer.data,status= status.HTTP_200_OK)
+        
+        
+        users = User.objects.annotate(full_name=Concat('first_name', Value(' '), 'last_name')).filter(full_name__icontains=searchQueryName,school=user.school).exclude(category__name__iexact="parent").exclude(id=user.id)
+        usersSerializer = UserSerializer(users, many=True)
+        return success_response(data=usersSerializer.data, status=status.HTTP_200_OK)
+    
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from django.conf import settings
+from django.core.files.storage import default_storage
+import os
+
+class UploadProfilePictureAPIView(APIView):
+
+    def post(self, request):
+
+        file = request.FILES.get("file")
+
+        if not file:
+            return Response({"error": "No file uploaded"}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Allow only PNG or JPG
+        allowed_types = ["image/png", "image/jpeg"]
+
+        # Allowed extensions
+        allowed_ext = [".png", ".jpg", ".jpeg"]
+
+        ext = os.path.splitext(file.name)[1].lower()
+
+        if file.content_type not in allowed_types or ext not in allowed_ext:
+            return Response(
+                {"error": "Only PNG or JPG images are allowed"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+
+        # Save file in media/profile
+        path = default_storage.save(f"profile/{file.name}", file)
+        print("file path", path)
+        # Create full URL
+        file_url = request.build_absolute_uri(settings.MEDIA_URL + path)
+        User.objects.filter(id=request.user.id).update(profile_picture=settings.MEDIA_URL+path)
+
+
+        return success_response({"url": file_url}, message="Profile picture uploaded successfully", status=status.HTTP_200_OK)
+
+
+        
+    
+class MyProfileView(APIView):
+    def get(self, request):
+        user = request.user
+        if not user.is_authenticated:
+            return error_response("User is not authenticated", status=status.HTTP_401_UNAUTHORIZED)
+        
+        serializer = UserSerializer(user)
+        return success_response(serializer.data, status=status.HTTP_200_OK)

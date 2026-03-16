@@ -14,7 +14,14 @@ class ChatRoom(BasePrimaryKeyModel):
         choices=TYPE_CATEGORY,
         default="private"
     )
-    
+    last_message= models.ForeignKey(
+        "Message",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="last_message"
+    )
+
     def __str__(self):
         return self.name
     

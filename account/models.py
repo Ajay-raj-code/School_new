@@ -41,7 +41,7 @@ class User(AbstractUser, BasePrimaryKeyModel, BaseTimestampedMixin, BaseSoftDele
         blank=True,
         related_name="users",
     )
-
+    profile_picture = models.URLField(blank=True, null=True)
     def __str__(self):
         return self.email or self.username
     
@@ -57,7 +57,6 @@ class CustomUserPermission(BasePrimaryKeyModel, BaseTimestampedMixin):
 
     def __str__(self):
         return f"{self.user.email} - {self.permission.name}"
-
 
     
 
