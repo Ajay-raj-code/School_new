@@ -4,7 +4,7 @@ from rest_framework_simplejwt.views import (
     TokenRefreshView,
 )
 
-
+#this is modify by tushar
 urlpatterns = [
     #Login API endpoint
     path('login/', LoginView.as_view(), name='token_obtain_pair'),
