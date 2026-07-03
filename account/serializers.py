@@ -16,7 +16,7 @@ class LoginSerializer(TokenObtainPairSerializer):
 
     def validate(self, attrs):
         request = self.context.get("request")
-
+        print("called")
         username = attrs.get("username")
         password = attrs.get("password")
         school_id = attrs.get("school_id")
